@@ -65,7 +65,7 @@ impl Influxdb2Receiver {
     }
 }
 
-#[async_trait]
+#[async_trait(?Send)]
 impl Receiver for Influxdb2Receiver {
     async fn run<'a>(&mut self, mut receiver: UnboundedReceiver<Arc<Update<'a>>>) {
         while let Some(update) = receiver.next().await {
