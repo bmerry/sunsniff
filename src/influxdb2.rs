@@ -14,7 +14,6 @@
  * with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use async_std::task;
 use async_trait::async_trait;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::stream::{self, StreamExt};
@@ -104,7 +103,7 @@ impl Receiver for Influxdb2Receiver {
                         }
                         Err(err) => {
                             info!("Error writing to Influxdb; trying again in 5s ({err:?})");
-                            task::sleep(Duration::from_secs(5)).await;
+                            tokio::time::sleep(Duration::from_secs(5)).await;
                         }
                     }
                 }
