@@ -21,6 +21,7 @@ authors = ["Bruce Merry"]
 license = "GPL-3.0-or-later"
 description = "Intercept and store telemetry from a Sunsynk inverter"
 repository = "https://github.com/bmerry/sunsniff"
+rust-version = "1.88.0"
 
 [profile.release]
 strip = true
