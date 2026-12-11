@@ -156,7 +156,7 @@ impl MqttReceiver {
     }
 }
 
-#[async_trait]
+#[async_trait(?Send)]
 impl Receiver for MqttReceiver {
     async fn run<'a>(&mut self, mut receiver: UnboundedReceiver<Arc<Update<'a>>>) {
         self.client

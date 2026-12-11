@@ -21,6 +21,7 @@ use futures::stream::FuturesUnordered;
 use futures::try_join;
 use serde::Deserialize;
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::Arc;
 
 #[cfg(feature = "influxdb2")]
@@ -81,6 +82,20 @@ async fn run(
     Ok(())
 }
 
+fn add_receivers<'a, T>(
+    futures: &mut FuturesUnordered<Pin<Box<dyn Future<Output = ()> + 'a>>>,
+    sinks: &mut Vec<UnboundedSender<Arc<Update<'static>>>>,
+    receivers: impl Iterator<Item = &'a mut T>,
+) where
+    T: Receiver + 'a,
+{
+    for receiver in receivers {
+        let (sink, stream) = futures::channel::mpsc::unbounded();
+        futures.push(Box::pin(receiver.run(stream)));
+        sinks.push(sink);
+    }
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     env_logger::init();
@@ -88,26 +103,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = std::fs::read_to_string(args.config_file)?;
     let config: Config = toml::from_str(&config)?;
 
-    let mut receivers: Vec<Box<dyn Receiver>> = vec![];
+    #[cfg(feature = "influxdb2")]
+    let mut influxdb2_receivers = vec![];
+    #[cfg(feature = "mqtt")]
+    let mut mqtt_receivers = vec![];
+
+    let mut sinks = vec![];
+    let mut futures = FuturesUnordered::new();
+
     #[cfg(feature = "influxdb2")]
     {
         for backend in config.influxdb2.iter() {
-            receivers.push(Box::new(Influxdb2Receiver::new(backend).await));
+            influxdb2_receivers.push(Influxdb2Receiver::new(backend).await);
         }
+        add_receivers(&mut futures, &mut sinks, influxdb2_receivers.iter_mut());
     }
     #[cfg(feature = "mqtt")]
     {
         for backend in config.mqtt.iter() {
-            receivers.push(Box::new(MqttReceiver::new(backend)?));
+            mqtt_receivers.push(MqttReceiver::new(backend)?);
         }
-    }
-
-    let mut sinks = vec![];
-    let futures = FuturesUnordered::new();
-    for receiver in receivers.iter_mut() {
-        let (sink, stream) = futures::channel::mpsc::unbounded();
-        futures.push(receiver.run(stream));
-        sinks.push(sink);
+        add_receivers(&mut futures, &mut sinks, mqtt_receivers.iter_mut());
     }
 
     // TODO: better handling of errors from receivers

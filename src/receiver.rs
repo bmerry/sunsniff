@@ -38,7 +38,7 @@ pub struct Update<'a> {
 }
 
 /// Trait to be implemented by receiver plugins
-#[async_trait]
+#[async_trait(?Send)]
 pub trait Receiver {
     /// Run forever, receiving a stream of updates
     async fn run<'a>(&mut self, receiver: UnboundedReceiver<Arc<Update<'a>>>);
