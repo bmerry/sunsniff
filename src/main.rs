@@ -82,6 +82,7 @@ async fn run(
     Ok(())
 }
 
+#[allow(unused)]
 fn add_receivers<'a, T>(
     futures: &mut FuturesUnordered<Pin<Box<dyn Future<Output = ()> + 'a>>>,
     sinks: &mut Vec<UnboundedSender<Arc<Update<'static>>>>,
@@ -109,7 +110,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut mqtt_receivers = vec![];
 
     let mut sinks = vec![];
-    let mut futures = FuturesUnordered::new();
+    #[allow(unused_mut)]
+    let mut futures: FuturesUnordered<Pin<Box<dyn Future<Output = ()>>>> = FuturesUnordered::new();
 
     #[cfg(feature = "influxdb2")]
     {
