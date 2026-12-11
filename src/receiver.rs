@@ -16,9 +16,9 @@
 
 //! Trait to be implemented by receiver plugins
 
-use async_trait::async_trait;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::stream::Stream;
+use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -38,10 +38,10 @@ pub struct Update<'a> {
 }
 
 /// Trait to be implemented by receiver plugins
-#[async_trait(?Send)]
 pub trait Receiver {
     /// Run forever, receiving a stream of updates
-    async fn run<'a>(&mut self, receiver: UnboundedReceiver<Arc<Update<'a>>>);
+    fn run<'a>(&mut self, receiver: UnboundedReceiver<Arc<Update<'a>>>)
+    -> impl Future<Output = ()>;
 }
 
 impl<'a> Update<'a> {

@@ -14,7 +14,6 @@
  * with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use async_trait::async_trait;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::stream::{self, StreamExt};
 use influxdb2::Client;
@@ -65,7 +64,6 @@ impl Influxdb2Receiver {
     }
 }
 
-#[async_trait(?Send)]
 impl Receiver for Influxdb2Receiver {
     async fn run<'a>(&mut self, mut receiver: UnboundedReceiver<Arc<Update<'a>>>) {
         while let Some(update) = receiver.next().await {

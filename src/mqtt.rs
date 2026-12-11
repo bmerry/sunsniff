@@ -14,7 +14,6 @@
  * with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use async_trait::async_trait;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::stream::StreamExt;
 use log::warn;
@@ -156,7 +155,6 @@ impl MqttReceiver {
     }
 }
 
-#[async_trait(?Send)]
 impl Receiver for MqttReceiver {
     async fn run<'a>(&mut self, mut receiver: UnboundedReceiver<Arc<Update<'a>>>) {
         self.client
