@@ -2068,6 +2068,7 @@ dependencies = [
  "tokio-modbus",
  "tokio-serial",
  "toml",
+ "url",
 ]
 
 [[package]]
