@@ -150,9 +150,8 @@ password = "my_password"
 The username and password can be omitted if the broker doesn't require
 authentication.
 
-Unfortunately the MQTT library I'm using doesn't support MQTT
-last will messages, so there is no availability information to indicate that
-the service is running.
+It does not yet support birth and last will messages to indicate the online
+status to the broker. TLS support may work but has not been tested.
 
 ## Supported hardware
 
