@@ -116,7 +116,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "influxdb2")]
     {
         for backend in config.influxdb2.iter() {
-            influxdb2_receivers.push(Influxdb2Receiver::new(backend).await);
+            influxdb2_receivers.push(Influxdb2Receiver::new(backend).await?);
         }
         add_receivers(&mut futures, &mut sinks, influxdb2_receivers.iter_mut());
     }
