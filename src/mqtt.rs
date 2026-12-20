@@ -30,7 +30,7 @@ use super::fields::{Field, FieldType};
 use super::receiver::{Receiver, Update};
 
 fn log_event(event: &Event) {
-    info!("Received event: {:?}", event);
+    info!("Received event: {event:?}");
 }
 
 struct ClassInfo<'a> {
@@ -208,7 +208,7 @@ impl Receiver for MqttReceiver {
                             log_event(&event);
                         }
                         Err(err) => {
-                            warn!("MQTT connection error: {}", err);
+                            warn!("MQTT connection error: {err}");
                         }
                     }
                 }
