@@ -176,6 +176,17 @@ TODO:
 
 ## Changelog
 
+### 0.5.0
+
+- Replace influxdb2 crate with direct HTTP calls (via reqwest). This allows using
+  an up-to-date version of rustls.
+- Replace chrono (no longer maintained) with jiff.
+- Replace mqtt-async-client (which hasn't been updated in 5 years and does not
+  support MQTT 5) with rumqttc.
+- Eliminate dependency on async-std.
+- Set a MSRV.
+- Update other dependencies.
+
 ### 0.4.4
 
 - Update dependencies
