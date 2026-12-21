@@ -14,11 +14,12 @@
  * with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use chrono::{DateTime, LocalResult, NaiveDate};
-use chrono_tz::Tz;
 use etherparse::SlicedPacket;
 use etherparse::TransportSlice::Tcp;
 use futures::prelude::*;
+use jiff::Timestamp;
+use jiff::civil::DateTime;
+use jiff::tz::TimeZone;
 use log::{error, info};
 use pcap::{Capture, Device, Packet, PacketCodec};
 use serde::Deserialize;
@@ -43,37 +44,38 @@ pub struct PcapConfig {
     #[serde(default)]
     file: bool,
     filter: Option<String>,
-    timezone: Tz,
+    #[serde(with = "jiff::fmt::serde::tz::required")]
+    timezone: TimeZone,
 }
 
 struct Codec {
-    pub tz: Tz,
+    pub tz: TimeZone,
 }
 
 /// Extract the timestamp from the packet.
 ///
 /// The timestamp consists of YY-MM-DD HH:MM:SS in 6 one-byte fields, with
 /// the year relative to 2000. It is in local time, so needs to be combined
-/// with the timestamp.
+/// with the timezone.
 ///
 /// If the timestamp is an invalid time, or is invalid or ambiguous for the
 /// time zone, returns `None`.
-fn parse_timestamp(payload: &[u8], tz: Tz) -> Option<DateTime<Tz>> {
-    let dt = NaiveDate::from_ymd_opt(
-        payload[DATETIME_OFFSET] as i32 + 2000,
-        payload[DATETIME_OFFSET + 1] as u32,
-        payload[DATETIME_OFFSET + 2] as u32,
-    )?
-    .and_hms_opt(
-        payload[DATETIME_OFFSET + 3] as u32,
-        payload[DATETIME_OFFSET + 4] as u32,
-        payload[DATETIME_OFFSET + 5] as u32,
-    )?
-    .and_local_timezone(tz);
-    match dt {
-        LocalResult::Single(x) => Some(x),
-        _ => None, // TODO: what to do with ambiguous times - try to guess based on history?
-    }
+fn parse_timestamp(payload: &[u8], tz: &TimeZone) -> Option<Timestamp> {
+    let dt = DateTime::new(
+        payload[DATETIME_OFFSET] as i16 + 2000,
+        payload[DATETIME_OFFSET + 1].try_into().ok()?,
+        payload[DATETIME_OFFSET + 2].try_into().ok()?,
+        payload[DATETIME_OFFSET + 3].try_into().ok()?,
+        payload[DATETIME_OFFSET + 4].try_into().ok()?,
+        payload[DATETIME_OFFSET + 5].try_into().ok()?,
+        0,
+    )
+    .ok()?;
+    // TODO: what to do with ambiguous times - try to guess based on history?
+    tz.to_ambiguous_zoned_datetime(dt)
+        .unambiguous()
+        .ok()
+        .map(|ztd| ztd.timestamp())
 }
 
 impl Codec {
@@ -84,9 +86,9 @@ impl Codec {
                 if payload[0] != MAGIC_HEADER {
                     return None;
                 }
-                let dt = parse_timestamp(payload, self.tz)?;
+                let timestamp = parse_timestamp(payload, &self.tz)?;
                 let serial = std::str::from_utf8(&payload[SERIAL_RANGE]).unwrap_or("unknown");
-                info!("Received packet with timestamp {dt:?} for inverter {serial}");
+                info!("Received packet with timestamp {timestamp:?} for inverter {serial}");
                 let mut values = Vec::with_capacity(FIELDS.len());
                 for (&offsets, field) in field_table.offsets.iter().zip(field_table.fields.iter()) {
                     let value = if !offsets.is_empty() {
@@ -101,17 +103,7 @@ impl Codec {
                     };
                     values.push(value);
                 }
-                /* unwrapping timestamp_nanos_opt is safe because the encoding
-                 * only supports up to 2127 (or 2255 if the year is interpreted
-                 * as unsigned), while DateTime supports up to 2262 for
-                 * nanosecond timestamps.
-                 */
-                let update = Update::new(
-                    dt.timestamp_nanos_opt().unwrap(),
-                    serial,
-                    field_table.fields,
-                    values,
-                );
+                let update = Update::new(timestamp, serial, field_table.fields, values);
                 return Some(Arc::new(update));
             }
         }
@@ -148,7 +140,7 @@ pub fn create_stream(config: &PcapConfig) -> Result<UpdateStream, Box<dyn std::e
     };
 
     let codec = Codec {
-        tz: config.timezone,
+        tz: config.timezone.clone(),
     };
     if config.file {
         let mut cap = Capture::from_file(&config.device)?;
@@ -210,11 +202,11 @@ mod test {
         ];
 
         let c = Codec {
-            tz: chrono_tz::Africa::Johannesburg,
+            tz: jiff::tz::get!("Africa/Johannesburg"),
         };
         let update = c.decode_data(&packet_data).unwrap();
         assert_eq!(update.serial, "1235687108");
-        assert_eq!(update.timestamp, 1667629966000000000);
+        assert_eq!(update.timestamp, Timestamp::constant(1667629966, 0));
         let mut values = HashMap::<&str, f64>::new();
         for (field, value) in update.fields.iter().zip(update.values.iter()) {
             values.insert(field.id, *value);

@@ -18,6 +18,7 @@
 
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::stream::Stream;
+use jiff::Timestamp;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -28,7 +29,7 @@ use super::fields::Field;
 #[derive(Debug)]
 pub struct Update<'a> {
     /// Nanoseconds since UNIX epoch
-    pub timestamp: i64,
+    pub timestamp: Timestamp,
     /// Inverter serial number
     pub serial: String,
     /// Fields contained in the update
@@ -46,7 +47,7 @@ pub trait Receiver {
 
 impl<'a> Update<'a> {
     pub fn new(
-        timestamp: i64,
+        timestamp: Timestamp,
         serial: impl Into<String>,
         fields: &'a [Field<'a>],
         values: Vec<f64>,

@@ -45,8 +45,8 @@ pre-build = [
 default = ["influxdb2", "mqtt", "modbus", "pcap"]
 influxdb2 = ["dep:reqwest"]
 mqtt = ["dep:rumqttc", "dep:serde_json"]
-modbus = ["dep:modbus-robust", "dep:serde_with", "dep:tokio-modbus", "dep:tokio-serial", "chrono/clock", "tokio/time"]
-pcap = ["dep:chrono-tz", "dep:etherparse", "dep:pcap"]
+modbus = ["dep:modbus-robust", "dep:serde_with", "dep:tokio-modbus", "dep:tokio-serial", "tokio/time"]
+pcap = [ "dep:etherparse", "dep:pcap"]
 
 [build-dependencies]
 csv = "1.2.1"
@@ -54,12 +54,11 @@ phf_codegen = "0.14.0"
 serde = { version = "1.0.159", features = ["derive"] }
 
 [dependencies]
-chrono = { version = "0.4.22", default-features = false, features = ["std"] }
-chrono-tz = { version = "0.10.0", features = ["serde"], optional = true }
 clap = { version = "4.0.10", features = ["derive"] }
 env_logger = "0.11.5"
 etherparse = { version = "0.21.0", optional = true }
 futures = "0.3.28"
+jiff = { version = "1.1.1", features = ["serde"] }
 log = "0.4.17"
 modbus-robust = { version = "0.3.0", optional = true }
 pcap = { version = "2.2.0", features = ["capture-stream"], optional = true }
@@ -68,7 +67,7 @@ reqwest = { version = "0.13.5", optional = true, features = ["json", "query"] }
 rumqttc = { version = "0.25.1", features = ["url"], optional = true }
 serde = { version = "1.0.159", features = ["derive"] }
 serde_json = { version = "1.0.95", optional = true }
-serde_with = { version = "3.2.0", optional = true }
+serde_with = { version = "3.2.0", default-features = false, features = ["macros"], optional = true }
 tokio = { version = "1.21.2", features = ["macros", "rt"] }
 tokio-modbus = { version = "0.17.0", default-features = false, features = ["rtu", "tcp"], optional = true }
 tokio-serial = { version = "5.4.4", optional = true }
@@ -77,3 +76,4 @@ url = "2.5.9"
 
 [dev-dependencies]
 assert_approx_eq = "1.1.0"
+jiff = { version = "1.1.1", features = ["static"] }

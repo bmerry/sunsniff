@@ -16,6 +16,7 @@
 
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::stream::StreamExt;
+use jiff::Timestamp;
 use log::{info, warn};
 use reqwest::Request;
 use serde::Deserialize;
@@ -78,7 +79,7 @@ fn escape<'a>(s: &'a str) -> Cow<'a, str> {
 fn encode_write<'a>(
     out: &mut String,
     measurement: &str,
-    timestamp: i64, // nanoseconds since UNIX epoch
+    timestamp: Timestamp,
     tags: impl IntoIterator<Item = (&'a str, &'a str)>,
     fields: impl IntoIterator<Item = (&'a str, f64)>,
 ) {
@@ -98,7 +99,7 @@ fn encode_write<'a>(
         out.push_str(&value.to_string());
     }
     out.push(' ');
-    out.push_str(&timestamp.to_string());
+    out.push_str(&timestamp.as_nanosecond().to_string());
     out.push('\n');
 }
 
@@ -245,6 +246,7 @@ fn default_host() -> String {
 #[cfg(test)]
 mod test {
     use super::{encode_write, escape};
+    use jiff::Timestamp;
 
     #[test]
     fn test_escape_fast_path() {
@@ -265,7 +267,7 @@ mod test {
             ("group", "group1"),
             ("name", "name1"),
         ];
-        let time = 1234567890_987654321i64;
+        let time = Timestamp::constant(1234567890, 987654321);
         let mut out = String::new();
         encode_write(
             &mut out,
